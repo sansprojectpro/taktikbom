@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="id">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Tak Tik Bom</title>
+	<style>
+		:root {
+			--ink: #18212b;
+			--muted: #687583;
+			--paper: #f8f5ef;
+			--panel: #fffdf9;
+			--line: #d9d2c5;
+			--accent: #e36b45;
+			--accent-dark: #ba4c2c;
+			--safe: #d9efe3;
+			--danger: #ffd9d0;
+			--shadow: 0 20px 50px rgba(53, 39, 25, .12);
+		}
+
+		* { box-sizing: border-box; }
+
+		body {
+			min-height: 100vh;
+			margin: 0;
+			display: grid;
+			place-items: center;
+			padding: 24px;
+			color: var(--ink);
+			background:
+				radial-gradient(circle at 12% 15%, rgba(227, 107, 69, .16), transparent 28%),
+				radial-gradient(circle at 88% 84%, rgba(50, 128, 102, .14), transparent 30%),
+				var(--paper);
+			font-family: Georgia, 'Times New Roman', serif;
+		}
+
+		main {
+			width: min(100%, 500px);
+			padding: clamp(24px, 6vw, 44px);
+			text-align: center;
+			background: var(--panel);
+			border: 1px solid rgba(217, 210, 197, .8);
+			box-shadow: var(--shadow);
+		}
+
+		.eyebrow {
+			margin: 0 0 8px;
+			color: var(--accent-dark);
+			font: 700 12px/1.2 Arial, sans-serif;
+			letter-spacing: 2px;
+			text-transform: uppercase;
+		}
+
+		h1 {
+			margin: 0;
+			font-size: clamp(38px, 10vw, 58px);
+			line-height: .95;
+			letter-spacing: 0;
+		}
+
+		.subtitle {
+			margin: 16px auto 26px;
+			max-width: 320px;
+			color: var(--muted);
+			font: 15px/1.5 Arial, sans-serif;
+		}
+
+		.multiplayer {
+			margin: 0 auto 24px;
+			padding: 16px;
+			border: 1px solid var(--line);
+			background: #faf7f1;
+			font-family: Arial, sans-serif;
+		}
+
+		.room-label {
+			display: block;
+			margin-bottom: 8px;
+			color: var(--muted);
+			font-size: 12px;
+			font-weight: 700;
+			letter-spacing: .08em;
+			text-transform: uppercase;
+		}
+
+		.room-actions { display: flex; gap: 8px; }
+		.room-actions button { flex: 1; }
+
+		.invite-link {
+			display: none;
+			width: 100%;
+			margin-top: 10px;
+			padding: 9px;
+			border: 1px solid var(--line);
+			background: white;
+			color: var(--muted);
+			font: 12px Arial, sans-serif;
+		}
+
+		.invite-link.visible { display: block; }
+		.room-button { padding: 10px 12px; border: 0; background: #2f7562; color: white; cursor: pointer; font: 700 12px Arial, sans-serif; }
+		.room-button:hover { background: #225b4c; }
+		.room-button:disabled { cursor: wait; opacity: .65; }
+
+		.board {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 10px;
+			margin: 0 auto 22px;
+			max-width: 330px;
+		}
+
+		.cell {
+			aspect-ratio: 1;
+			border: 2px solid var(--line);
+			background: #f3eee5;
+			color: var(--ink);
+			cursor: pointer;
+			font: 700 36px/1 Arial, sans-serif;
+			transition: transform .16s ease, background .16s ease, border-color .16s ease;
+		}
+
+		.cell:hover:not(:disabled) {
+			transform: translateY(-3px);
+			border-color: var(--accent);
+			background: #fff7ee;
+		}
+
+		.cell:disabled { cursor: default; }
+		.cell.safe { background: var(--safe); border-color: #8fc8aa; }
+		.cell.bomb { background: var(--danger); border-color: var(--accent); }
+
+		.status {
+			min-height: 25px;
+			margin: 0 0 18px;
+			font: 700 16px/1.5 Arial, sans-serif;
+		}
+
+		.status.success { color: #287653; }
+		.status.failure { color: var(--accent-dark); }
+
+		.controls {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 18px;
+			flex-wrap: wrap;
+			font: 13px Arial, sans-serif;
+		}
+
+		.restart {
+			padding: 11px 17px;
+			border: 0;
+			background: var(--ink);
+			color: white;
+			cursor: pointer;
+			font: 700 13px Arial, sans-serif;
+			transition: background .16s ease, transform .16s ease;
+		}
+
+		.restart:hover { background: var(--accent-dark); transform: translateY(-2px); }
+		.restart:focus-visible, .cell:focus-visible { outline: 3px solid #e8aa5c; outline-offset: 3px; }
+
+		@media (max-width: 380px) {
+			body { padding: 12px; }
+			main { padding: 25px 18px; }
+			.board { gap: 7px; }
+		}
+	</style>
+</head>
+<body>
+	<main>
+		<p class="eyebrow">Editor SansProject</p>
+		<h1>Tak Tik Bom</h1>
+		<p class="subtitle">Pilih kotak satu per satu. Hindari satu bom tersembunyi dan buka semua kotak aman.</p>
+
+			<section class="multiplayer" aria-label="Mode multiplayer">
+				<span class="room-label">Mode Multiplayer</span>
+				<div class="room-actions">
+					<button class="room-button" id="create-room" type="button">Buat Link Undangan</button>
+					<button class="room-button" id="copy-link" type="button" hidden>Salin Link</button>
+				</div>
+				<input class="invite-link" id="invite-link" type="text" readonly aria-label="Link undangan">
+			</section>
+
+		<section class="board" aria-label="Papan permainan 9 kotak">
+			<button class="cell" type="button" aria-label="Kotak 1"></button>
+			<button class="cell" type="button" aria-label="Kotak 2"></button>
+			<button class="cell" type="button" aria-label="Kotak 3"></button>
+			<button class="cell" type="button" aria-label="Kotak 4"></button>
+			<button class="cell" type="button" aria-label="Kotak 5"></button>
+			<button class="cell" type="button" aria-label="Kotak 6"></button>
+			<button class="cell" type="button" aria-label="Kotak 7"></button>
+			<button class="cell" type="button" aria-label="Kotak 8"></button>
+			<button class="cell" type="button" aria-label="Kotak 9"></button>
+		</section>
+
+		<p class="status" role="status" aria-live="polite">Pilih kotak pertama kamu.</p>
+		<div class="controls">
+			<span>Langkah: <strong id="moves">0</strong></span>
+			<button class="restart" type="button">Mulai Ulang</button>
+		</div>
+	</main>
+
+	<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+	<script>
+		const cells = [...document.querySelectorAll('.cell')];
+		const status = document.querySelector('.status');
+		const movesLabel = document.querySelector('#moves');
+		const restartButton = document.querySelector('.restart');
+		const createRoomButton = document.querySelector('#create-room');
+		const copyLinkButton = document.querySelector('#copy-link');
+		const inviteLink = document.querySelector('#invite-link');
+		let peer;
+		let connection;
+		let roomState;
+		let isHost = false;
+
+		function freshState() {
+			return { bombIndex: Math.floor(Math.random() * cells.length), opened: [], moves: 0, turn: 'host', gameOver: false };
+		}
+
+		function setStatus(message, type = '') {
+			status.className = `status ${type}`;
+			status.textContent = message;
+		}
+
+		function renderState() {
+			movesLabel.textContent = roomState.moves;
+			const playerRole = isHost ? 'host' : 'guest';
+			const multiplayerActive = isHost || (connection && connection.open);
+			cells.forEach((cell, index) => {
+				cell.disabled = roomState.gameOver || roomState.opened.includes(index) || (multiplayerActive && roomState.turn !== playerRole);
+				cell.textContent = '';
+				cell.className = 'cell';
+				if (roomState.opened.includes(index)) {
+					cell.textContent = index === roomState.bombIndex ? '💣' : '✓';
+					cell.classList.add(index === roomState.bombIndex ? 'bomb' : 'safe');
+				}
+			});
+			if (roomState.gameOver && roomState.opened.includes(roomState.bombIndex)) {
+				cells.forEach((cell, index) => {
+					if (index !== roomState.bombIndex && !roomState.opened.includes(index)) {
+						cell.textContent = '·';
+						cell.classList.add('safe');
+					}
+				});
+			}
+			if (!roomState.gameOver && multiplayerActive) {
+				setStatus(roomState.turn === playerRole ? 'Giliran kamu memilih.' : 'Menunggu pemain lain memilih.');
+			}
+		}
+
+		function sendState() {
+			if (connection && connection.open) connection.send({ type: 'state', state: roomState });
+		}
+
+		function handleMove(index, player) {
+			if (roomState.gameOver || roomState.opened.includes(index) || roomState.turn !== player) return;
+			roomState.opened.push(index);
+			roomState.moves += 1;
+			if (index === roomState.bombIndex) {
+				roomState.gameOver = true;
+				setStatus(`Boom! Bom ada di kotak ${index + 1}.`, 'failure');
+			} else if (roomState.opened.length === cells.length - 1) {
+				roomState.gameOver = true;
+				setStatus('Menang! Semua kotak aman ditemukan.', 'success');
+			} else {
+				roomState.turn = player === 'host' ? 'guest' : 'host';
+			}
+			renderState();
+			sendState();
+		}
+
+		function showInvite(id) {
+			const link = `${location.href.split('#')[0]}#room=${encodeURIComponent(id)}`;
+			inviteLink.value = link;
+			inviteLink.classList.add('visible');
+			copyLinkButton.hidden = false;
+			setStatus('Room dibuat. Kirim link undangan ke teman.');
+		}
+
+		function connectToRoom(roomId) {
+			isHost = false;
+			createRoomButton.disabled = true;
+			createRoomButton.textContent = 'Terhubung sebagai pemain 2';
+			peer = new Peer();
+			peer.on('open', () => {
+				connection = peer.connect(roomId);
+				connection.on('open', () => {
+					setStatus('Terhubung! Menunggu giliran pemain 1.');
+					connection.send({ type: 'request-state' });
+				});
+				connection.on('data', receiveMessage);
+				connection.on('close', () => setStatus('Pemain 1 terputus dari room.', 'failure'));
+			});
+			peer.on('error', () => setStatus('Link room tidak valid atau room sudah ditutup.', 'failure'));
+		}
+
+		function receiveMessage(message) {
+			if (message.type === 'state') {
+				roomState = message.state;
+				if (roomState.gameOver) {
+					setStatus(roomState.opened.includes(roomState.bombIndex) ? 'Boom! Permainan selesai.' : 'Menang! Semua kotak aman ditemukan.', roomState.opened.includes(roomState.bombIndex) ? 'failure' : 'success');
+				}
+				renderState();
+			}
+		}
+
+		createRoomButton.addEventListener('click', () => {
+			isHost = true;
+			createRoomButton.disabled = true;
+			createRoomButton.textContent = 'Membuat room...';
+			peer = new Peer();
+			peer.on('open', id => {
+				roomState = freshState();
+				createRoomButton.textContent = 'Room Aktif';
+				showInvite(id);
+				renderState();
+			});
+			peer.on('connection', incoming => {
+				connection = incoming;
+				connection.on('data', message => {
+					if (message.type === 'request-state') sendState();
+					if (message.type === 'move') handleMove(message.index, 'guest');
+				});
+				connection.on('open', () => sendState());
+			});
+			peer.on('error', () => setStatus('Room gagal dibuat. Coba lagi.', 'failure'));
+		});
+
+		copyLinkButton.addEventListener('click', async () => {
+			await navigator.clipboard.writeText(inviteLink.value);
+			copyLinkButton.textContent = 'Link Tersalin';
+			setTimeout(() => { copyLinkButton.textContent = 'Salin Link'; }, 1600);
+		});
+
+		cells.forEach((cell, index) => cell.addEventListener('click', () => {
+			if (isHost) handleMove(index, 'host');
+			else if (connection && connection.open && roomState.turn === 'guest') connection.send({ type: 'move', index, player: 'guest' });
+			else setStatus('Buat atau buka link undangan terlebih dahulu.', 'failure');
+		}));
+
+		restartButton.addEventListener('click', () => {
+			if (!isHost) {
+				setStatus('Hanya pemain 1 yang dapat memulai ulang.', 'failure');
+				return;
+			}
+			roomState = freshState();
+			setStatus('Ronde baru dimulai. Pilih kotak pertama kamu.');
+			renderState();
+			sendState();
+		});
+
+		const roomId = new URLSearchParams(location.hash.slice(1)).get('room');
+		if (roomId) connectToRoom(roomId);
+		else {
+			roomState = freshState();
+			renderState();
+		}
+	</script>
+</body>
+</html>
